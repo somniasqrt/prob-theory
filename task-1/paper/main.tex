@@ -1,0 +1,223 @@
+\documentclass[11pt]{article}
+\usepackage{preamble}
+\graphicspath{{figures/en/}}
+
+\title{When Does Majority Voting Help?\\[0.3em]
+\large Ensemble Accuracy under Independent and Correlated Errors}
+\author{Yevhenii Riabtsev\\
+\small Igor Sikorsky Kyiv Polytechnic Institute, Applied Mathematics}
+\date{\small Based on Problem Set~1 of the Probability Theory course (D.~Tavrov), 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study the accuracy of a majority-vote ensemble of $n=2m+1$ binary classifiers, each correct with probability $p$.
+Under independent errors the ensemble accuracy is a binomial tail $G_n(p)$; for $n=11$ and $p=0.6$ it rises to $0.7535$.
+Monte Carlo experiments confirm the value and show the expected $N^{-1/2}$ shrinkage of the empirical spread.
+We then introduce a latent \emph{difficulty} variable that makes errors positively correlated while keeping each classifier's marginal accuracy fixed at $\pbar$.
+We show that the effect of heterogeneity on the ensemble is not determined by $\pbar$: the sign of $\partial A/\partial d$ is the sign of $1-p_0-p_1$, i.e.\ heterogeneity helps exactly when the accuracy on easy objects is closer to $1/2$ than the accuracy on hard ones.
+Two models with identical $\pbar=0.6$ end up on opposite sides of the independent benchmark ($0.624$ vs.\ $0.766$).
+\end{abstract}
+
+\section{Setup}\label{sec:setup}
+
+Consider an object with true class $y\in\{0,1\}$ and $n=2m+1$ classifiers producing predictions $\hat y_1,\dots,\hat y_n\in\{0,1\}$.
+Let $C_i=\{\hat y_i=y\}$ be the event that classifier $i$ is correct and
+\[
+X=\sum_{i=1}^n \1_{C_i}
+\]
+the number of correct votes.
+The majority vote is correct if and only if $X\ge m+1$; odd $n$ rules out ties.
+Throughout, we write
+\begin{equation}\label{eq:G}
+G_n(p)=\sum_{k=m+1}^{n}\binom{n}{k}p^k(1-p)^{n-k}.
+\end{equation}
+
+\section{Independent errors}\label{sec:independent}
+
+\begin{proposition}\label{prop:independent}
+If $C_1,\dots,C_n$ are independent with $\Prob(C_i)=p$, then $X\sim\Binom(n,p)$ and
+\[
+\Prob(\text{ensemble correct})=\Prob(X\ge m+1)=G_n(p).
+\]
+\end{proposition}
+
+\begin{proof}
+Each outcome $\omega\in\{0,1\}^n$ with exactly $k$ ones has probability $p^k(1-p)^{n-k}$ by independence, and there are $\binom nk$ such outcomes.
+Summing over $k\ge m+1$ gives~\eqref{eq:G}.
+\end{proof}
+
+For $n=3$ this reads $G_3(p)=3p^2(1-p)+p^3$, so $G_3(0.6)=0.648$.
+For $n=11$,
+\[
+G_{11}(0.6)\approx 0.7535,
+\]
+a gain of more than $15$ percentage points over a single classifier.
+
+\section{Finite samples and Monte Carlo}\label{sec:mc}
+
+\paragraph{One observed dataset.}
+The provided dataset contains $N=250$ objects generated from the independent model with $n=11$, $p=0.6$.
+The empirical accuracies of the individual classifiers range from $0.560$ to $0.624$ (mean $0.593$); the majority vote reaches $0.720$.
+The gap to $G_{11}(0.6)=0.7535$ is not a contradiction: the empirical accuracy is itself a random variable,
+\[
+\hat A_N=\frac1N\sum_{j=1}^N \1\{\text{vote on object $j$ is correct}\},
+\qquad
+\E\hat A_N=G_{11}(p),\quad \operatorname{sd}(\hat A_N)=\sqrt{\frac{G_{11}(1-G_{11})}{N}}\approx 0.027,
+\]
+so $0.720$ lies about $1.2$ standard deviations below the mean.
+
+\paragraph{Repeated datasets.}
+We simulate $300$ independent datasets for each $N\in\{100,1000,10000\}$ (seed $67$).
+\Cref{tab:mc,fig:mc} show that the mean empirical accuracy matches $G_{11}(0.6)$ for every $N$, while the spread shrinks as $N^{-1/2}$.
+
+\begin{table}[ht]
+\centering
+\caption{Monte Carlo summary over $300$ datasets per $N$.}\label{tab:mc}
+\begin{tabular}{rccc}
+\toprule
+$N$ & mean of $\hat A_N$ & sd of $\hat A_N$ & theoretical sd \\
+\midrule
+$100$ & $0.7550$ & $0.0432$ & $0.0431$ \\
+$1000$ & $0.7543$ & $0.0141$ & $0.0136$ \\
+$10000$ & $0.7539$ & $0.0045$ & $0.0043$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{monte_carlo.pdf}
+\caption{Empirical ensemble accuracy across simulated datasets. Dashed line: $G_{11}(0.6)$.}\label{fig:mc}
+\end{figure}
+
+\section{Shared difficulty and correlated errors}\label{sec:difficulty}
+
+Independence is a strong assumption: some objects are hard for every classifier at once.
+Let $D\in\{0,1\}$ mark a \emph{hard} object, $\Prob(D=1)=q$, and assume that conditionally on $D$ the events $C_1,\dots,C_n$ are independent with
+\[
+\Prob(C_i\mid D=0)=p_0,\qquad \Prob(C_i\mid D=1)=p_1,\qquad p_0>p_1.
+\]
+
+\begin{proposition}\label{prop:difficulty}
+In the shared-difficulty model:
+\begin{enumerate}[label=(\roman*)]
+\item $\Prob(C_i)=\pbar\coloneqq(1-q)p_0+qp_1$;
+\item $\Prob(C_1\cap C_2)-\Prob(C_1)\Prob(C_2)=q(1-q)(p_0-p_1)^2>0$, so the events are positively dependent;
+\item the ensemble accuracy is
+\[
+A(q,p_0,p_1)=(1-q)\,G_n(p_0)+q\,G_n(p_1).
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+All three follow from the law of total probability over $D$ and conditional independence.
+For~(ii), $\Prob(C_1\cap C_2)=(1-q)p_0^2+qp_1^2$, and
+$(1-q)p_0^2+qp_1^2-\bigl((1-q)p_0+qp_1\bigr)^2=q(1-q)(p_0-p_1)^2$.
+For~(iii), conditionally on $D=\delta$ the count $X$ is $\Binom(n,p_\delta)$, so \cref{prop:independent} applies inside each branch.
+\end{proof}
+
+\Cref{tab:compare} compares two models with the same marginal accuracy $\pbar=0.6$.
+
+\begin{table}[ht]
+\centering
+\caption{Ensemble accuracy for $n=11$ and the same marginal accuracy $\pbar=0.6$.}\label{tab:compare}
+\begin{tabular}{lcccc}
+\toprule
+ & $q$ & $p_0$ & $p_1$ & ensemble accuracy \\
+\midrule
+single classifier & -- & -- & -- & $0.6000$ \\
+independent & -- & -- & -- & $0.7535$ \\
+Model 1 & $0.40$ & $0.80$ & $0.30$ & $0.6243$ \\
+Model 2 & $0.10$ & $0.65$ & $0.15$ & $0.7665$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Correlation hurts Model~1 badly but \emph{improves} Model~2 beyond the independent ensemble.
+The next section explains why.
+
+\section{When does heterogeneity help?}\label{sec:statics}
+
+\begin{lemma}\label{lem:Gprime}
+For $n=2m+1$,
+\[
+G_n'(p)=n\binom{2m}{m}\bigl(p(1-p)\bigr)^m .
+\]
+Hence $G_n$ is strictly increasing on $(0,1)$, convex on $[0,\tfrac12]$, concave on $[\tfrac12,1]$, and steepest at $p=\tfrac12$.
+\end{lemma}
+
+\begin{proof}
+Differentiating~\eqref{eq:G} and using $k\binom nk=n\binom{n-1}{k-1}$, $(n-k)\binom nk=n\binom{n-1}{k}$,
+\[
+G_n'(p)=n\sum_{k=m+1}^{n}\binom{n-1}{k-1}p^{k-1}(1-p)^{n-k}
+-n\sum_{k=m+1}^{n-1}\binom{n-1}{k}p^{k}(1-p)^{n-1-k}.
+\]
+After the shift $k\mapsto k+1$ in the first sum the two sums telescope, leaving only the $k=m$ term of the first: $n\binom{2m}{m}p^m(1-p)^m$.
+The function $p(1-p)$ increases on $[0,\tfrac12]$ and decreases on $[\tfrac12,1]$, which gives the shape claims.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{G_n.pdf}
+\caption{$G_n(p)$ sharpens into a step at $p=\tfrac12$ as $n$ grows.}\label{fig:G}
+\end{figure}
+
+Fix $q$ and $\pbar$ and measure heterogeneity by $d=p_0-p_1\ge0$.
+Then
+\[
+p_0=\pbar+qd,\qquad p_1=\pbar-(1-q)d,
+\]
+and $(1-q)p_0+qp_1=\pbar$ for every $d$: increasing $d$ moves accuracy from hard objects to easy ones without changing what a single classifier achieves on average.
+
+\begin{theorem}\label{thm:main}
+With $\pbar$ and $q$ fixed,
+\[
+\frac{\partial A}{\partial d}
+= q(1-q)\,n\binom{2m}{m}\Bigl[\bigl(p_0(1-p_0)\bigr)^m-\bigl(p_1(1-p_1)\bigr)^m\Bigr],
+\]
+and
+\[
+\operatorname{sign}\frac{\partial A}{\partial d}=\operatorname{sign}\,(1-p_0-p_1).
+\]
+Equivalently, $A$ increases in $d$ if and only if $p_0$ is closer to $\tfrac12$ than $p_1$.
+\end{theorem}
+
+\begin{proof}
+By the chain rule, $\partial A/\partial d=(1-q)\,q\,G_n'(p_0)-q\,(1-q)\,G_n'(p_1)$; substitute \cref{lem:Gprime}.
+Since $t\mapsto t^m$ is increasing on $[0,\infty)$, the sign equals that of
+$p_0(1-p_0)-p_1(1-p_1)=(p_0-p_1)(1-p_0-p_1)$, and $p_0-p_1>0$.
+Finally, $x(1-x)=\tfrac14-(x-\tfrac12)^2$, so a larger value means being closer to $\tfrac12$.
+\end{proof}
+
+\begin{corollary}\label{cor:critical}
+For $q\ne\tfrac12$ the derivative vanishes at $p_0+p_1=1$, i.e.\ at
+\[
+d^\ast=\frac{2\pbar-1}{1-2q}.
+\]
+\end{corollary}
+
+For Model~1 ($q=0.4$) we get $d^\ast=1$, outside the admissible range, so $A$ decreases on all of $[0,0.5]$.
+For Model~2 ($q=0.1$) we get $d^\ast=0.25$: $A$ first falls, reaches its minimum at $d^\ast$, then rises and crosses the independent benchmark before $d=0.5$ (\cref{fig:het}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{heterogeneity.pdf}
+\caption{Ensemble accuracy as a function of heterogeneity $d$ at $\pbar=0.6$. Dotted line: $d^\ast=0.25$ for Model~2.}\label{fig:het}
+\end{figure}
+
+\section{Discussion}\label{sec:discussion}
+
+\begin{itemize}
+\item The marginal accuracy $\pbar$ does not determine ensemble accuracy: $A$ depends on the whole triple $(q,p_0,p_1)$ through the nonlinear $G_n$.
+\item $\pbar>\tfrac12$ alone does not tell whether heterogeneity helps; by \cref{thm:main} what matters is which of $p_0,p_1$ sits closer to $\tfrac12$, where $G_n$ is steepest.
+\item Intuitively, the vote gains most where individual accuracy sits on the steep part of $G_n$. Moving accuracy there from a flat region raises $A$; moving it away lowers $A$.
+\item Hence two models with the same per-classifier accuracy can land on opposite sides of the independent ensemble, as Models~1 and~2 do.
+\end{itemize}
+
+\paragraph{Code.}
+Simulations and figures: \url{https://github.com/somniasqrt/prob-theory} (\texttt{task-1/}).
+
+\end{document}

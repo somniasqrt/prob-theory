@@ -1,0 +1,372 @@
+\documentclass[11pt]{article}
+\usepackage[no-math]{fontspec}
+\setmainfont{cmu-serif}[
+  Path = ../../common/fonts/,
+  Extension = .ttf,
+  UprightFont = *-500-roman,
+  BoldFont = *-700-roman,
+  ItalicFont = *-500-italic,
+  BoldItalicFont = *-700-italic
+]
+\setmonofont{cmu-typewriter-text-500-roman}[Path = ../../common/fonts/, Extension = .ttf]
+\usepackage{polyglossia}
+\setdefaultlanguage[mathfunctions=false]{ukrainian}
+\setotherlanguage{english}
+
+\newcommand{\thmtheoremname}{Теорема}
+\newcommand{\thmpropositionname}{Твердження}
+\newcommand{\thmlemmaname}{Лема}
+\newcommand{\thmcorollaryname}{Наслідок}
+\newcommand{\thmdefinitionname}{Означення}
+\newcommand{\thmremarkname}{Зауваження}
+\usepackage{preamble}
+\graphicspath{{figures/uk/}}
+
+\crefname{theorem}{теорема}{теореми}
+\Crefname{theorem}{Теорема}{Теореми}
+\crefname{proposition}{твердження}{твердження}
+\Crefname{proposition}{Твердження}{Твердження}
+\crefname{lemma}{лема}{леми}
+\Crefname{lemma}{Лема}{Леми}
+\crefname{corollary}{наслідок}{наслідки}
+\Crefname{corollary}{Наслідок}{Наслідки}
+\crefname{figure}{рис.}{рис.}
+\Crefname{figure}{Рис.}{Рис.}
+\crefname{table}{табл.}{табл.}
+\Crefname{table}{Табл.}{Табл.}
+\AtBeginDocument{%
+  \def\crefpairconjunction{ і~}
+  \def\crefmiddleconjunction{, }
+  \def\creflastconjunction{ і~}
+  \def\crefpairgroupconjunction{ і~}
+  \def\crefmiddlegroupconjunction{, }
+  \def\creflastgroupconjunction{ і~}
+}
+\crefname{equation}{}{}
+\Crefname{equation}{}{}
+\usepackage{placeins}
+\setlength{\emergencystretch}{2em}
+
+\newcommand{\naive}{\mathrm{naive}}
+\newcommand{\IW}{\mathrm{IW}}
+\newcommand{\SN}{\mathrm{SN}}
+\newcommand{\Exp}{\mathrm{Exp}}
+\newcommand{\dto}{\xrightarrow{d}}
+\newcommand{\pto}{\xrightarrow{p}}
+
+\title{Середнє за зміщеним опитуванням\\[0.3em]
+\large Наївна, зважена та самонормована оцінки середнього популяції}
+\author{Євгеній Рябцев\\
+\small КПІ ім.~Ігоря Сікорського, прикладна математика}
+\date{\small За домашнім завданням~3 з курсу теорії ймовірностей (Д.~Тавров), 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Потрібно знайти середній час навчання за тиждень $\mu_T$ усіх користувачів платформи, але докладні дані маємо лише з добровільного опитування, де високоактивні користувачі сильно перепредставлені.
+Користувачі поділені на $K=3$ категорії активності з відомими частками серед усіх ($p_k$) і серед опитаних ($r_k$); усередині категорії обидві популяції поводяться однаково.
+Вибіркове середнє опитаних у нашій моделі зміщене рівно на одну годину, і зі зростанням $n$ це зміщення не зменшується.
+Зважування кожного спостереження вагою $w(k)=p_k/r_k$ дає незміщену оцінку, але її дисперсія втричі більша.
+Виводимо точні значення MSE й показуємо, що зміщене вибіркове середнє краще для всіх $n\le28$.
+Самонормована версія зміщена за скінченного $n$, проте спроможна і має асимптотичну дисперсію $27.16$ проти $42.83$ у звичайного зважування.
+Моделювання Монте-Карло з $10^5$ повтореннями для кожного обсягу вибірки підтверджує всі теоретичні значення й показує, що самонормована оцінка має найменшу похибку для $n\in\{20,100,500\}$.
+\end{abstract}
+
+\section{Постановка}\label{sec:setup}
+
+Нехай $X\in\{1,\dots,K\}$ — категорія активності користувача, а $Y\ge0$ — кількість годин, які він навчався за певний тиждень.
+Розрізняємо два розподіли пари $(X,Y)$:
+\emph{цільовий} $\Prob_T$ (усі користувачі) і \emph{джерело} $\Prob_S$ (учасники опитування), причому
+\[
+p_k=\Prob_T(X=k),\qquad r_k=\Prob_S(X=k),\qquad p_k,r_k>0,\qquad \textstyle\sum_k p_k=\sum_k r_k=1.
+\]
+Обидва вектори часток відомі.
+Головне припущення моделі: популяції відрізняються лише складом категорій,
+\begin{equation}\label{eq:shift}
+\text{умовний розподіл } Y\mid X=k \text{ однаковий за } \Prob_T \text{ і } \Prob_S.
+\end{equation}
+Спостерігаємо $(X_1,Y_1),\dots,(X_n,Y_n)$, незалежні й однаково розподілені за $\Prob_S$, і хочемо оцінити $\mu_T=\E_T[Y]$.
+Оцінки можуть використовувати лише дані й частки $p_k,r_k$; умовні розподіли вважаємо невідомими.
+У машинному навчанні така ситуація називається \emph{covariate shift} (зсув коваріат).
+
+Для обчислень і моделювання беремо $K=3$ і $Y\mid X=k\sim\Exp(\lambda_k)$ з параметрами з \cref{tab:params}.
+
+\begin{table}[ht]
+\centering
+\caption{Параметри моделі. Останній стовпець — ваги $w(k)=p_k/r_k$ (розд.~\ref{sec:iw}).}\label{tab:params}
+\begin{tabular}{clcccc}
+\toprule
+$k$ & категорія & $p_k$ & $r_k$ & $\lambda_k$ (год$^{-1}$) & $w(k)$ \\
+\midrule
+1 & малоактивні & $0.50$ & $0.05$ & $1/2$ & $10$ \\
+2 & помірно активні & $0.35$ & $0.25$ & $1/3$ & $1.4$ \\
+3 & високоактивні & $0.15$ & $0.70$ & $1/4$ & $3/14\approx0.214$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Позначимо $\mu_k=\E[Y\mid X=k]$ і $\sigma_k^2=\Var(Y\mid X=k)$; за~\eqref{eq:shift} вони не залежать від популяції.
+Для експоненційної моделі $\mu_k=1/\lambda_k$ і $\sigma_k^2=1/\lambda_k^2$, тобто $\mu=(2,3,4)$ і $\sigma^2=(4,9,16)$.
+
+\section{Дві популяції, один умовний розподіл}\label{sec:populations}
+
+Оскільки $X$ дискретна, а $Y$ неперервна, спільний розподіл $(X,Y)$ задається функцією $f(k,y)=\Prob(X=k)\,f_{Y\mid X}(y\mid k)$.
+Тут
+\[
+f_T(k,y)=p_k\lambda_k e^{-\lambda_k y},\qquad f_S(k,y)=r_k\lambda_k e^{-\lambda_k y},\qquad y\ge0,
+\]
+а підсумовування по $k$ дає маргінальні щільності
+\[
+f_T(y)=\tfrac14e^{-y/2}+\tfrac{7}{60}e^{-y/3}+\tfrac{3}{80}e^{-y/4},\qquad
+f_S(y)=\tfrac{1}{40}e^{-y/2}+\tfrac{1}{12}e^{-y/3}+\tfrac{7}{40}e^{-y/4}.
+\]
+Обидві є сумішами тих самих трьох експонент; відрізняються лише ваги суміші (\cref{fig:dens}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{densities.pdf}
+\caption{Маргінальні щільності часу навчання. Пунктир — $\mu_T=2.65$ і $\mu_S=3.65$.}\label{fig:dens}
+\end{figure}
+
+\begin{proposition}\label{prop:moments}
+За законами повного сподівання й повної дисперсії
+\[
+\mu_T=\sum_k p_k\mu_k=2.65,\qquad \mu_S=\sum_k r_k\mu_k=3.65,
+\]
+а $\Var(Y)=\E[\Var(Y\mid X)]+\Var(\E[Y\mid X])$ розкладається як у \cref{tab:var}.
+\end{proposition}
+
+\begin{table}[ht]
+\centering
+\caption{Розклад дисперсії у двох популяціях.}\label{tab:var}
+\begin{tabular}{lccc}
+\toprule
+ & $\E[\Var(Y\mid X)]$ & $\Var(\E[Y\mid X])$ & $\Var(Y)$ \\
+ & (розкид усередині категорій) & (розкид середніх категорій) & \\
+\midrule
+ціль $T$ & $7.55$ & $0.5275$ & $8.0775$ \\
+джерело $S$ & $13.65$ & $0.3275$ & $13.9775$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+Закон повної дисперсії випливає із закону повного сподівання для $Y^2$ разом із $\E[Y^2\mid X]=\Var(Y\mid X)+(\E[Y\mid X])^2$.
+Для дискретної $X$ доданки дорівнюють $\sum_k\Prob(X=k)\sigma_k^2$ і $\sum_k\Prob(X=k)(\mu_k-\mu)^2$; підставляємо $p_k$ або $r_k$.
+\end{proof}
+
+Опитані відрізняються від усіх користувачів, хоча жодна окрема категорія не відрізняється: джерело дає вагу $0.70$ категорії з найбільшим середнім \emph{і} найбільшим розкидом.
+Це піднімає середнє на годину й майже вдвічі збільшує розкид усередині категорій, тоді як розкид між категоріями в $S$ менший, бо опитані зосереджені в одній категорії.
+
+\section{Наївна оцінка}\label{sec:naive}
+
+Нехай $\hat\mu_\naive=\frac1n\sum_{i=1}^nY_i$.
+Кожна оцінка в цій роботі є функцією вибірки з $\Prob_S$, тому її сподівання й дисперсію рахуємо за $\Prob_S$; ціль з'являється лише як значення, з яким порівнюємо.
+
+\begin{proposition}\label{prop:naive}
+$\E_S[\hat\mu_\naive]=\mu_S$ і $\Var_S(\hat\mu_\naive)=\Var_S(Y)/n=13.9775/n$.
+Зміщення $\mu_S-\mu_T=1$ не залежить від $n$, а $\hat\mu_\naive\pto\mu_S\ne\mu_T$, тож оцінка для $\mu_T$ не є ні незміщеною, ні спроможною.
+\end{proposition}
+
+\begin{proof}
+Перші два твердження дають лінійність і незалежність спостережень; збіжність — слабкий закон великих чисел.
+\end{proof}
+
+Вибірка, більша в $1000$ разів, ділить дисперсію на $1000$ і не змінює зміщення: оцінка дедалі щільніше концентрується навколо неправильного значення.
+Більше даних нерепрезентативність не виправляє.
+
+\section{Зважування за важливістю}\label{sec:iw}
+
+\begin{proposition}\label{prop:weights}
+Для функції категорії $w$ рівність $\E_S[w(X)Y]=\mu_T$ виконується за будь-яких умовних середніх $\mu_1,\dots,\mu_K$ тоді й лише тоді, коли
+\[
+w(k)=\frac{p_k}{r_k},\qquad k=1,\dots,K.
+\]
+Для цих ваг $\E_S[w(X)]=1$.
+\end{proposition}
+
+\begin{proof}
+За умови $X=k$ множник $w(X)=w(k)$ сталий, тож за повним сподіванням $\E_S[w(X)Y]=\sum_k r_kw(k)\mu_k$.
+Потрібна тотожність має вигляд $\sum_k\bigl(r_kw(k)-p_k\bigr)\mu_k=0$ для всіх $\mu\in\mathbb R^K$; підставляючи базисні вектори, отримуємо, що кожна дужка дорівнює нулю.
+Нарешті, $\E_S[w(X)]=\sum_kr_k\,p_k/r_k=\sum_kp_k=1$.
+\end{proof}
+
+Недостатньо представлені категорії ($r_k<p_k$) отримують вагу більшу за одиницю: кожен малоактивний опитаний «важить» за десятьох.
+Надмірно представлені зважуються з меншою вагою, високоактивні — з вагою $3/14$.
+
+\begin{proposition}\label{prop:iw}
+Зважена оцінка $\hat\mu_\IW=\frac1n\sum_{i=1}^nw(X_i)Y_i$ незміщена, $\E_S[\hat\mu_\IW]=\mu_T$, і
+\[
+\Var_S(\hat\mu_\IW)=\frac1n\Biggl[\sum_k\frac{p_k^2}{r_k}\bigl(\sigma_k^2+\mu_k^2\bigr)-\mu_T^2\Biggr]\approx\frac{42.83}{n}.
+\]
+\end{proposition}
+
+\begin{proof}
+Незміщеність випливає з \cref{prop:weights} і лінійності.
+Для дисперсії незалежність дає $\Var_S(\hat\mu_\IW)=\Var_S(w(X)Y)/n$, причому
+$\Var_S(w(X)Y)=\E_S[w(X)^2Y^2]-\mu_T^2$, а $\E_S[w(X)^2Y^2]=\sum_kr_kw(k)^2(\sigma_k^2+\mu_k^2)$ за повним сподіванням.
+Чисельно сума дорівнює $5\cdot8+0.49\cdot18+\tfrac{9}{280}\cdot32\approx49.85$.
+\end{proof}
+
+Ціна незміщеності — дисперсія, приблизно в $3.06$ раза більша, ніж у наївної оцінки.
+Частки $r_k$ стоять у знаменнику: рідкісна в опитуванні категорія отримує велику вагу, і її нечисленні спостереження визначають похибку.
+Тут доданок $k=1$ дає $40$ із другого моменту $49.85$.
+
+\section{Самонормування}\label{sec:sn}
+
+Ваги в середньому дорівнюють одиниці лише в сенсі сподівання; у конкретній вибірці $\frac1n\sum_iw(X_i)$ може бути далеким від одиниці.
+Ділення на фактичну суму ваг дає
+\[
+\hat\mu_\SN=\frac{\sum_{i=1}^nw(X_i)Y_i}{\sum_{i=1}^nw(X_i)}.
+\]
+
+\begin{proposition}\label{prop:sn}
+\begin{enumerate}[label=(\roman*)]
+\item Знаменник додатний для будь-якого $n\ge1$, і $\min_iY_i\le\hat\mu_\SN\le\max_iY_i$.
+\item Загалом $\hat\mu_\SN$ зміщена: при $n=1$ вона дорівнює $Y_1$, тож $\E_S[\hat\mu_\SN]=\mu_S$.
+\item $\hat\mu_\SN$ еквіваріантна щодо зсуву, $\hat\mu_\SN(Y+c)=\hat\mu_\SN(Y)+c$, тоді як $\hat\mu_\IW(Y+c)=\hat\mu_\IW(Y)+c\cdot\frac1n\sum_iw(X_i)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Усі ваги додатні. Множимо $\min_jY_j\le Y_i\le\max_jY_j$ на $w(X_i)>0$, сумуємо по $i$ і ділимо на додатну суму ваг.
+(ii) Вага скорочується.
+(iii) Пряма підстановка.
+\end{proof}
+
+Для $\hat\mu_\IW$ пункт~(i) не виконується: якщо всі опитані малоактивні й $Y_i=3$, то $\hat\mu_\IW=30$.
+Пункт~(iii) пояснює, чому самонормування допомагає: у $\hat\mu_\IW$ випадкова сума ваг множить \emph{рівень} $Y$, а на $\hat\mu_\SN$ впливають лише відхилення від цього рівня.
+
+\section{Поведінка на великих вибірках}\label{sec:asymptotics}
+
+\begin{theorem}[спроможність]\label{thm:consistency}
+$\hat\mu_\IW\pto\mu_T$ і $\hat\mu_\SN\pto\mu_T$.
+\end{theorem}
+
+\begin{proof}
+Доданки $w(X_i)Y_i$ незалежні, однаково розподілені, мають середнє $\mu_T$ і скінченну дисперсію (\cref{prop:iw}), тож перше твердження дає слабкий закон великих чисел.
+Запишемо $\hat\mu_\SN=A_n/B_n$, де $A_n=\frac1n\sum_iw(X_i)Y_i\pto\mu_T$ і $B_n=\frac1n\sum_iw(X_i)\pto\E_S[w(X)]=1$; ваги обмежені, тож слабкий закон застосовний і до $B_n$.
+Відображення $(a,b)\mapsto a/b$ неперервне в $(\mu_T,1)$, і теорема про неперервне відображення дає $A_n/B_n\pto\mu_T$.
+\end{proof}
+
+\begin{theorem}[асимптотична нормальність]\label{thm:clt}
+\[
+\sqrt n\,(\hat\mu_\naive-\mu_S)\dto N(0,V_\naive),\qquad
+\sqrt n\,(\hat\mu_\IW-\mu_T)\dto N(0,V_\IW),\qquad
+\sqrt n\,(\hat\mu_\SN-\mu_T)\dto N(0,V_\SN),
+\]
+де $V_\naive=\Var_S(Y)$, $V_\IW=\Var_S(w(X)Y)$ і
+\[
+V_\SN=\sum_k\frac{p_k^2}{r_k}\Bigl(\sigma_k^2+(\mu_k-\mu_T)^2\Bigr).
+\]
+У нашій моделі $V_\naive=13.98$, $V_\IW\approx42.83$, $V_\SN\approx27.16$.
+\end{theorem}
+
+\begin{proof}
+Перші два твердження — центральна гранична теорема для незалежних однаково розподілених доданків $Y_i$ і $w(X_i)Y_i$.
+Наївну оцінку слід центрувати в $\mu_S$, середньому її доданків; центрування в $\mu_T$ додає $\sqrt n(\mu_S-\mu_T)=\sqrt n\to\infty$, і границі немає.
+
+Для самонормованої оцінки
+\[
+\sqrt n\,(\hat\mu_\SN-\mu_T)=\frac{\frac1{\sqrt n}\sum_iZ_i}{B_n},\qquad Z_i=w(X_i)(Y_i-\mu_T).
+\]
+Тут $\E_S[Z]=\mu_T-\mu_T\E_S[w(X)]=0$ і $\Var_S(Z)=\E_S[Z^2]=\sum_kr_kw(k)^2\,\E[(Y-\mu_T)^2\mid X=k]$, що дорівнює $V_\SN$, бо $\E[(Y-c)^2\mid X=k]=\sigma_k^2+(\mu_k-c)^2$.
+Чисельник дорівнює $\sqrt n\,\bar Z_n\dto N(0,V_\SN)$ за ЦГТ, $B_n\pto1$, і теорема Слуцького дає твердження.
+\end{proof}
+
+$V_\SN/n$ — лише масштаб нормального наближення, а не точна дисперсія $\hat\mu_\SN$: при $n=1$ точна дисперсія дорівнює $13.98$, а не $27.16$.
+
+\section{MSE і перетин зміщення та дисперсії}\label{sec:mse}
+
+Для будь-якої оцінки зі скінченним другим моментом, додавши й віднявши $\E_S[\hat\mu]$ і розкривши квадрат, отримуємо
+\[
+\mathrm{MSE}(\hat\mu)=\E_S\bigl[(\hat\mu-\mu_T)^2\bigr]=\Var_S(\hat\mu)+\bigl(\E_S[\hat\mu]-\mu_T\bigr)^2,
+\]
+бо перехресний доданок містить $\E_S[\hat\mu-\E_S\hat\mu]=0$.
+Тоді \cref{prop:naive,prop:iw} дають точні формули:
+\[
+\mathrm{MSE}(\hat\mu_\naive)=\frac{13.9775}{n}+1,\qquad \mathrm{MSE}(\hat\mu_\IW)=\frac{42.826}{n}.
+\]
+Перша прямує до «підлоги» зміщення $1$, друга — до $0$.
+
+\begin{theorem}\label{thm:crossover}
+$\mathrm{MSE}(\hat\mu_\naive)<\mathrm{MSE}(\hat\mu_\IW)$ тоді й лише тоді, коли
+\[
+n<V_\IW-V_\naive\approx28.85,\qquad\text{тобто } n\in\{1,\dots,28\}.
+\]
+\end{theorem}
+
+\begin{proof}
+Множимо $V_\naive/n+1<V_\IW/n$ на $n>0$.
+\end{proof}
+
+Межа там, де додаткова дисперсія зважування $(V_\IW-V_\naive)/n$ дорівнює квадрату зміщення наївної оцінки.
+На малих вибірках систематична помилка в годину обходиться дешевше за шум від десятикратних ваг; на великих лишається тільки зміщення.
+
+\section{Моделювання Монте-Карло}\label{sec:mc}
+
+Для кожного $n\in\{20,100,500\}$ генеруємо $M=10^5$ незалежних вибірок з $\Prob_S$ (seed $67$, порціями по $2000$) і рахуємо всі три оцінки на одній і тій самій вибірці.
+\Cref{tab:mc} містить емпіричні середнє $\mu_M$, дисперсію $\hat V_M$, зміщення $\hat b_M$ і $\widehat{\mathrm{MSE}}_M$ разом із теоретичними значеннями.
+Тотожність $\widehat{\mathrm{MSE}}_M=\hat V_M+\hat b_M^2$ для емпіричного розподілу виконується точно й справджується до останнього знака.
+
+\begin{table}[ht]
+\centering
+\caption{Результати Монте-Карло, $M=10^5$. Теоретична дисперсія для SN — асимптотична $V_\SN/n$; точної MSE для SN немає.}\label{tab:mc}
+\begin{tabular}{rlccccc}
+\toprule
+$n$ & оцінка & $\mu_M$ & $\hat b_M$ & $\hat V_M$ & теор.\ дисперсія & $\widehat{\mathrm{MSE}}_M$ (теор.) \\
+\midrule
+$20$ & naive & $3.6494$ & $+0.9994$ & $0.6966$ & $0.6989$ & $1.6954$ ($1.6989$) \\
+ & IW & $2.6626$ & $+0.0126$ & $2.1727$ & $2.1413$ & $2.1728$ ($2.1413$) \\
+ & SN & $2.8231$ & $+0.1731$ & $1.2424$ & $1.3578$ & $\mathbf{1.2724}$ \\
+\midrule
+$100$ & naive & $3.6497$ & $+0.9997$ & $0.1396$ & $0.1398$ & $1.1390$ ($1.1398$) \\
+ & IW & $2.6488$ & $-0.0012$ & $0.4262$ & $0.4283$ & $0.4262$ ($0.4283$) \\
+ & SN & $2.6813$ & $+0.0313$ & $0.2721$ & $0.2716$ & $\mathbf{0.2731}$ \\
+\midrule
+$500$ & naive & $3.6503$ & $+1.0003$ & $0.0280$ & $0.0280$ & $1.0285$ ($1.0280$) \\
+ & IW & $2.6492$ & $-0.0008$ & $0.0860$ & $0.0857$ & $0.0860$ ($0.0857$) \\
+ & SN & $2.6569$ & $+0.0069$ & $0.0542$ & $0.0543$ & $\mathbf{0.0543}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+\item Стовпці наївної та IW-оцінок збігаються з точною теорією з точністю Монте-Карло.
+\item SN має помітне зміщення $0.17$ при $n=20$, яке зникає з ростом $n$; її дисперсія при $n=20$ відрізняється від $V_\SN/n$ ($1.24$ проти $1.36$), а від $n=100$ збігається.
+\item При $n=20<28.85$ наївна оцінка краща за IW ($1.70<2.17$), при $n=100$ і $500$ краща IW, як і передбачає \cref{thm:crossover} (\cref{fig:mse}).
+\item SN має найменшу емпіричну MSE за всіх обсягів вибірки.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.72\linewidth]{mse.pdf}
+\caption{MSE залежно від $n$ (логарифмічні осі). Лінії — точна MSE наївної та IW-оцінок, асимптотична $V_\SN/n$ для SN. Пунктир — точка перетину $n^\ast\approx28.85$. Кружки — Монте-Карло.}\label{fig:mse}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{errors.pdf}
+\caption{Розподіл похибок $\hat\mu-\mu_T$ за $10^5$ вибірками. Наївна оцінка концентрується навколо $+1$, IW і SN — навколо $0$, з довгим правим хвостом при $n=20$.}\label{fig:err}
+\end{figure}
+
+Зі зростанням $n$ розподіли похибок усіх трьох оцінок звужуються (\cref{fig:err}), але навколо нуля — лише в IW і SN.
+При $n=20$ зважені оцінки помітно асиметричні, тож нормальне наближення там ще грубе.
+
+\FloatBarrier
+\section{Обговорення}\label{sec:discussion}
+
+\begin{itemize}
+\item За зсуву коваріат~\eqref{eq:shift} середнє опитаних зміщене на $\sum_k(r_k-p_k)\mu_k$, і жоден обсяг даних цього не усуває.
+\item Ваги $p_k/r_k$ — єдині ваги категорій, що виправляють середнє за будь-якої поведінки всередині категорій; їхня ціна — дисперсія, яку визначає $p_k^2/r_k$, тобто найрідші у вибірці категорії.
+\item Незміщеність сама по собі не мета: до $n\approx29$ зміщена наївна оцінка має меншу MSE, ніж незміщена IW.
+\item Самонормування міняє невелике зміщення на скінченних вибірках на суттєве зменшення дисперсії й виявляється найкращим з трьох у кожному перевіреному режимі.
+\end{itemize}
+
+\noindent\emph{Якщо ви дочитали до кінця, ви з високоактивних; ваша вага $3/14$, вибачте.}
+
+\paragraph{Код.}
+Моделювання і рисунки: \url{https://github.com/somniasqrt/prob-theory} (\texttt{task-3/}).
+
+\end{document}

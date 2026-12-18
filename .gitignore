@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.DS_Store
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.xdv
+*.synctex.gz
+*.toc
+
+ТВ_ДЗ*_з_кодом.pdf
+ДЗ*_з_кодом.pdf

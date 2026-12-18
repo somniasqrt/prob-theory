@@ -1,0 +1,53 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{preamble}
+
+\RequirePackage{iftex}
+\ifPDFTeX
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage{lmodern}
+\fi
+\RequirePackage[margin=1in]{geometry}
+\RequirePackage{microtype}
+\RequirePackage{amsmath,amssymb,amsthm,mathtools}
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage[table]{xcolor}
+\RequirePackage{siunitx}
+\RequirePackage{caption}
+\RequirePackage{enumitem}
+\RequirePackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\RequirePackage[capitalise,noabbrev]{cleveref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep}
+\sisetup{round-mode=places,round-precision=4}
+
+\providecommand{\thmtheoremname}{Theorem}
+\providecommand{\thmpropositionname}{Proposition}
+\providecommand{\thmlemmaname}{Lemma}
+\providecommand{\thmcorollaryname}{Corollary}
+\providecommand{\thmdefinitionname}{Definition}
+\providecommand{\thmremarkname}{Remark}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{\thmtheoremname}
+\newtheorem{proposition}[theorem]{\thmpropositionname}
+\newtheorem{lemma}[theorem]{\thmlemmaname}
+\newtheorem{corollary}[theorem]{\thmcorollaryname}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{\thmdefinitionname}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{\thmremarkname}
+
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Binom}{Binom}
+\IfFileExists{dsfont.sty}
+  {\RequirePackage{dsfont}\newcommand{\1}{\mathds{1}}}
+  {\newcommand{\1}{\mathrm{1\kern-0.25em l}}}
+\newcommand{\pbar}{\bar p}
+
+\endinput

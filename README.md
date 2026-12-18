@@ -3,17 +3,16 @@
 Three homework assignments from the Probability Theory course at Igor Sikorsky Kyiv Polytechnic Institute (Applied Mathematics, 2026, lecturer D. Tavrov), each rewritten as a short paper with proofs, simulations and figures.
 Every paper is available in English and Ukrainian.
 
-| | | |
+| When Does Majority Voting Help? | Which Arm Is Better? | Averaging a Biased Survey |
 |:---:|:---:|:---:|
 | [![Problem Set 1](assets/task-1.png)](task-1/paper/main.pdf) | [![Problem Set 2](assets/task-2.png)](task-2/paper/main.pdf) | [![Problem Set 3](assets/task-3.png)](task-3/paper/main.pdf) |
-| **When Does Majority Voting Help?** | **Which Arm Is Better?** | **Averaging a Biased Survey** |
 | [EN](task-1/paper/main.pdf) · [UK](task-1/paper/main.uk.pdf) | [EN](task-2/paper/main.pdf) · [UK](task-2/paper/main.uk.pdf) | [EN](task-3/paper/main.pdf) · [UK](task-3/paper/main.uk.pdf) |
 
 ## 1. When Does Majority Voting Help?
 
 Ensemble accuracy of $n=2m+1$ binary classifiers under independent and correlated errors.
 Under independence the accuracy is a binomial tail, $G_{11}(0.6)\approx0.7535$.
-With a shared latent difficulty, the sign of the effect of heterogeneity is $\operatorname{sign}(1-p_0-p_1)$, so two models with the same per-classifier accuracy can land on opposite sides of the independent ensemble.
+With a shared latent difficulty, the sign of the effect of heterogeneity is $\mathrm{sign}(1-p_0-p_1)$, so two models with the same per-classifier accuracy can land on opposite sides of the independent ensemble.
 
 [Paper (EN)](task-1/paper/main.pdf) · [Paper (UK)](task-1/paper/main.uk.pdf) · [Code](task-1/)
 
@@ -47,4 +46,3 @@ latexmk -xelatex main.uk.tex
 
 The shared preamble and the bundled Computer Modern Unicode fonts live in `common/`.
 In `task-2`, the gap sweep takes about ten minutes; `figures.py` caches its results in `results.npz`.
-# prob-theory

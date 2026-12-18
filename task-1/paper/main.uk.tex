@@ -1,0 +1,266 @@
+\documentclass[11pt]{article}
+\usepackage[no-math]{fontspec}
+\setmainfont{cmu-serif}[
+  Path = ../../common/fonts/,
+  Extension = .ttf,
+  UprightFont = *-500-roman,
+  BoldFont = *-700-roman,
+  ItalicFont = *-500-italic,
+  BoldItalicFont = *-700-italic
+]
+\setmonofont{cmu-typewriter-text-500-roman}[Path = ../../common/fonts/, Extension = .ttf]
+\usepackage{polyglossia}
+\setdefaultlanguage[mathfunctions=false]{ukrainian}
+\setotherlanguage{english}
+
+\newcommand{\thmtheoremname}{Теорема}
+\newcommand{\thmpropositionname}{Твердження}
+\newcommand{\thmlemmaname}{Лема}
+\newcommand{\thmcorollaryname}{Наслідок}
+\newcommand{\thmdefinitionname}{Означення}
+\newcommand{\thmremarkname}{Зауваження}
+\usepackage{preamble}
+\graphicspath{{figures/uk/}}
+
+\crefname{theorem}{теорема}{теореми}
+\Crefname{theorem}{Теорема}{Теореми}
+\crefname{proposition}{твердження}{твердження}
+\Crefname{proposition}{Твердження}{Твердження}
+\crefname{lemma}{лема}{леми}
+\Crefname{lemma}{Лема}{Леми}
+\crefname{corollary}{наслідок}{наслідки}
+\Crefname{corollary}{Наслідок}{Наслідки}
+\crefname{figure}{рис.}{рис.}
+\Crefname{figure}{Рис.}{Рис.}
+\crefname{table}{табл.}{табл.}
+\Crefname{table}{Табл.}{Табл.}
+\AtBeginDocument{%
+  \def\crefpairconjunction{ і~}
+  \def\crefmiddleconjunction{, }
+  \def\creflastconjunction{ і~}
+  \def\crefpairgroupconjunction{ і~}
+  \def\crefmiddlegroupconjunction{, }
+  \def\creflastgroupconjunction{ і~}
+}
+\crefname{equation}{}{}
+\Crefname{equation}{}{}
+
+\title{Коли голосування більшості допомагає?\\[0.3em]
+\large Точність ансамблю за незалежних і корельованих помилок}
+\author{Євгеній Рябцев\\
+\small КПІ ім.~Ігоря Сікорського, прикладна математика}
+\date{\small За домашнім завданням~1 з курсу теорії ймовірностей (Д.~Тавров), 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Досліджуємо точність ансамблю з $n=2m+1$ бінарних класифікаторів, що голосують більшістю, коли кожен із них правий з імовірністю $p$.
+За незалежних помилок точність ансамблю є хвостом біноміального розподілу $G_n(p)$; для $n=11$ і $p=0.6$ вона зростає до $0.7535$.
+Моделювання Монте-Карло підтверджує це значення й показує очікуване зменшення розкиду емпіричної точності як $N^{-1/2}$.
+Далі вводимо латентну змінну \emph{складності} об'єкта, яка робить помилки додатно корельованими, але зберігає безумовну точність кожного класифікатора на рівні $\pbar$.
+Показуємо, що вплив неоднорідності на ансамбль не визначається числом $\pbar$: знак $\partial A/\partial d$ збігається зі знаком $1-p_0-p_1$, тобто неоднорідність допомагає тоді й лише тоді, коли точність на легких об'єктах ближча до $1/2$, ніж точність на складних.
+Дві моделі з однаковим $\pbar=0.6$ опиняються по різні боки від незалежного ансамблю ($0.624$ проти $0.766$).
+\end{abstract}
+
+\section{Постановка задачі}\label{sec:setup}
+
+Розглянемо об'єкт з істинним класом $y\in\{0,1\}$ і $n=2m+1$ класифікаторів, що дають прогнози $\hat y_1,\dots,\hat y_n\in\{0,1\}$.
+Нехай $C_i=\{\hat y_i=y\}$~--- подія <<$i$-ий класифікатор правий>>, а
+\[
+X=\sum_{i=1}^n \1_{C_i}
+\]
+--- кількість правильних голосів.
+Голосування більшості дає правильну відповідь тоді й лише тоді, коли $X\ge m+1$; непарне $n$ виключає нічию.
+Надалі позначаємо
+\begin{equation}\label{eq:G}
+G_n(p)=\sum_{k=m+1}^{n}\binom{n}{k}p^k(1-p)^{n-k}.
+\end{equation}
+
+\section{Незалежні помилки}\label{sec:independent}
+
+\begin{proposition}\label{prop:independent}
+Якщо події $C_1,\dots,C_n$ незалежні і $\Prob(C_i)=p$, то $X\sim\Binom(n,p)$ і
+\[
+\Prob(\text{ансамбль правий})=\Prob(X\ge m+1)=G_n(p).
+\]
+\end{proposition}
+
+\begin{proof}
+Кожен результат $\omega\in\{0,1\}^n$, що містить рівно $k$ одиниць, через незалежність має ймовірність $p^k(1-p)^{n-k}$, а таких результатів $\binom nk$.
+Підсумовування за $k\ge m+1$ дає~\eqref{eq:G}.
+\end{proof}
+
+Для $n=3$ маємо $G_3(p)=3p^2(1-p)+p^3$, тож $G_3(0.6)=0.648$.
+Для $n=11$
+\[
+G_{11}(0.6)\approx 0.7535,
+\]
+що на понад $15$ відсоткових пунктів більше, ніж точність одного класифікатора.
+
+\section{Скінченні вибірки і Монте-Карло}\label{sec:mc}
+
+\paragraph{Один спостережений набір даних.}
+Наданий набір містить $N=250$ об'єктів, породжених незалежною моделлю з $n=11$, $p=0.6$.
+Емпіричні точності окремих класифікаторів лежать у межах від $0.560$ до $0.624$ (середня $0.593$); голосування більшості досягає $0.720$.
+Відхилення від $G_{11}(0.6)=0.7535$ не є суперечністю: емпірична точність сама є випадковою величиною,
+\[
+\hat A_N=\frac1N\sum_{j=1}^N \1\{\text{голосування на об'єкті $j$ правильне}\},
+\qquad
+\E\hat A_N=G_{11}(p),\quad \operatorname{sd}(\hat A_N)=\sqrt{\frac{G_{11}(1-G_{11})}{N}}\approx 0.027,
+\]
+тож $0.720$ лежить приблизно на $1.2$ стандартного відхилення нижче від середнього.
+
+\paragraph{Повторні набори даних.}
+Моделюємо по $300$ незалежних наборів для кожного $N\in\{100,1000,10000\}$ (seed $67$).
+\Cref{tab:mc,fig:mc} показують, що середня емпірична точність збігається з $G_{11}(0.6)$ для кожного $N$, а розкид зменшується як $N^{-1/2}$.
+
+\begin{table}[ht]
+\centering
+\caption{Підсумки Монте-Карло, $300$ наборів для кожного $N$.}\label{tab:mc}
+\begin{tabular}{rccc}
+\toprule
+$N$ & середнє $\hat A_N$ & ст.\ відх.\ $\hat A_N$ & теоретичне ст.\ відх. \\
+\midrule
+$100$ & $0.7550$ & $0.0432$ & $0.0431$ \\
+$1000$ & $0.7543$ & $0.0141$ & $0.0136$ \\
+$10000$ & $0.7539$ & $0.0045$ & $0.0043$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{monte_carlo.pdf}
+\caption{Емпірична точність ансамблю на змодельованих наборах. Пунктир: $G_{11}(0.6)$.}\label{fig:mc}
+\end{figure}
+
+\section{Спільна складність і корельовані помилки}\label{sec:difficulty}
+
+Незалежність~--- сильне припущення: деякі об'єкти складні одразу для всіх класифікаторів.
+Нехай $D\in\{0,1\}$ позначає \emph{складний} об'єкт, $\Prob(D=1)=q$, і за фіксованого $D$ події $C_1,\dots,C_n$ незалежні, причому
+\[
+\Prob(C_i\mid D=0)=p_0,\qquad \Prob(C_i\mid D=1)=p_1,\qquad p_0>p_1.
+\]
+
+\begin{proposition}\label{prop:difficulty}
+У моделі зі спільною складністю:
+\begin{enumerate}[label=(\roman*)]
+\item $\Prob(C_i)=\pbar\coloneqq(1-q)p_0+qp_1$;
+\item $\Prob(C_1\cap C_2)-\Prob(C_1)\Prob(C_2)=q(1-q)(p_0-p_1)^2>0$, тобто події додатно залежні;
+\item точність ансамблю дорівнює
+\[
+A(q,p_0,p_1)=(1-q)\,G_n(p_0)+q\,G_n(p_1).
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Усі три пункти випливають з формули повної ймовірності за $D$ та умовної незалежності.
+Для~(ii): $\Prob(C_1\cap C_2)=(1-q)p_0^2+qp_1^2$, і
+$(1-q)p_0^2+qp_1^2-\bigl((1-q)p_0+qp_1\bigr)^2=q(1-q)(p_0-p_1)^2$.
+Для~(iii): за умови $D=\delta$ величина $X$ має розподіл $\Binom(n,p_\delta)$, тож у кожній гілці застосовне твердження~\ref{prop:independent}.
+\end{proof}
+
+У \cref{tab:compare} порівнюються дві моделі з однаковою безумовною точністю $\pbar=0.6$.
+
+\begin{table}[ht]
+\centering
+\caption{Точність ансамблю для $n=11$ за однакової безумовної точності $\pbar=0.6$.}\label{tab:compare}
+\begin{tabular}{lcccc}
+\toprule
+ & $q$ & $p_0$ & $p_1$ & точність ансамблю \\
+\midrule
+один класифікатор & -- & -- & -- & $0.6000$ \\
+незалежна модель & -- & -- & -- & $0.7535$ \\
+Модель 1 & $0.40$ & $0.80$ & $0.30$ & $0.6243$ \\
+Модель 2 & $0.10$ & $0.65$ & $0.15$ & $0.7665$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Кореляція сильно шкодить моделі~1, але \emph{покращує} модель~2 понад незалежний ансамбль.
+Наступний розділ пояснює чому.
+
+\section{Коли неоднорідність допомагає?}\label{sec:statics}
+
+\begin{lemma}\label{lem:Gprime}
+Для $n=2m+1$
+\[
+G_n'(p)=n\binom{2m}{m}\bigl(p(1-p)\bigr)^m .
+\]
+Отже, $G_n$ строго зростає на $(0,1)$, опукла на $[0,\tfrac12]$, увігнута на $[\tfrac12,1]$ і найкрутіша в точці $p=\tfrac12$.
+\end{lemma}
+
+\begin{proof}
+Диференціюючи~\eqref{eq:G} і користуючись тотожностями $k\binom nk=n\binom{n-1}{k-1}$, $(n-k)\binom nk=n\binom{n-1}{k}$, отримуємо
+\[
+G_n'(p)=n\sum_{k=m+1}^{n}\binom{n-1}{k-1}p^{k-1}(1-p)^{n-k}
+-n\sum_{k=m+1}^{n-1}\binom{n-1}{k}p^{k}(1-p)^{n-1-k}.
+\]
+Після зсуву $k\mapsto k+1$ у першій сумі дві суми телескопічно скорочуються, і лишається тільки доданок першої суми з $k=m$: $n\binom{2m}{m}p^m(1-p)^m$.
+Функція $p(1-p)$ зростає на $[0,\tfrac12]$ і спадає на $[\tfrac12,1]$, звідки й випливає форма графіка.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{G_n.pdf}
+\caption{Зі зростанням $n$ функція $G_n(p)$ наближається до сходинки в точці $p=\tfrac12$.}\label{fig:G}
+\end{figure}
+
+Зафіксуймо $q$ і $\pbar$ та виміряймо неоднорідність величиною $d=p_0-p_1\ge0$.
+Тоді
+\[
+p_0=\pbar+qd,\qquad p_1=\pbar-(1-q)d,
+\]
+і $(1-q)p_0+qp_1=\pbar$ для будь-якого $d$: збільшення $d$ переносить точність зі складних об'єктів на легкі, не змінюючи середньої точності одного класифікатора.
+
+\begin{theorem}\label{thm:main}
+За фіксованих $\pbar$ і $q$
+\[
+\frac{\partial A}{\partial d}
+= q(1-q)\,n\binom{2m}{m}\Bigl[\bigl(p_0(1-p_0)\bigr)^m-\bigl(p_1(1-p_1)\bigr)^m\Bigr],
+\]
+і
+\[
+\operatorname{sign}\frac{\partial A}{\partial d}=\operatorname{sign}\,(1-p_0-p_1).
+\]
+Інакше кажучи, $A$ зростає за $d$ тоді й лише тоді, коли $p_0$ ближче до $\tfrac12$, ніж $p_1$.
+\end{theorem}
+
+\begin{proof}
+За правилом диференціювання складеної функції $\partial A/\partial d=(1-q)\,q\,G_n'(p_0)-q\,(1-q)\,G_n'(p_1)$; підставляємо формулу з леми~\ref{lem:Gprime}.
+Оскільки $t\mapsto t^m$ зростає на $[0,\infty)$, знак дорівнює знаку
+$p_0(1-p_0)-p_1(1-p_1)=(p_0-p_1)(1-p_0-p_1)$, а $p_0-p_1>0$.
+Нарешті, $x(1-x)=\tfrac14-(x-\tfrac12)^2$, тож більше значення означає меншу відстань до $\tfrac12$.
+\end{proof}
+
+\begin{corollary}\label{cor:critical}
+Для $q\ne\tfrac12$ похідна дорівнює нулю при $p_0+p_1=1$, тобто в точці
+\[
+d^\ast=\frac{2\pbar-1}{1-2q}.
+\]
+\end{corollary}
+
+Для моделі~1 ($q=0.4$) маємо $d^\ast=1$, поза допустимим проміжком, тож $A$ спадає на всьому $[0,0.5]$.
+Для моделі~2 ($q=0.1$) маємо $d^\ast=0.25$: $A$ спершу спадає, досягає мінімуму в $d^\ast$, а тоді зростає і перетинає рівень незалежного ансамблю ще до $d=0.5$ (\cref{fig:het}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.7\linewidth]{heterogeneity.pdf}
+\caption{Точність ансамблю як функція неоднорідності $d$ при $\pbar=0.6$. Пунктирна вертикаль: $d^\ast=0.25$ для моделі~2.}\label{fig:het}
+\end{figure}
+
+\section{Обговорення}\label{sec:discussion}
+
+\begin{itemize}
+\item Безумовна точність $\pbar$ не визначає точності ансамблю: $A$ залежить від усієї трійки $(q,p_0,p_1)$ через нелінійну функцію $G_n$.
+\item Саме лише $\pbar>\tfrac12$ не каже, чи допоможе неоднорідність; за теоремою~\ref{thm:main} важливо, яке з чисел $p_0,p_1$ ближче до $\tfrac12$, де $G_n$ найкрутіша.
+\item Голосування виграє найбільше там, де точність окремого класифікатора лежить на крутій ділянці $G_n$. Перенесення точності туди з пологої ділянки збільшує $A$, а перенесення звідти~--- зменшує.
+\item Тому дві моделі з однаковою точністю кожного класифікатора можуть опинитися по різні боки від незалежного ансамблю, як моделі~1 і~2.
+\end{itemize}
+
+\paragraph{Код.}
+Моделювання і рисунки: \url{https://github.com/somniasqrt/prob-theory} (\texttt{task-1/}).
+
+\end{document}

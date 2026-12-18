@@ -1,0 +1,304 @@
+\documentclass[11pt]{article}
+\usepackage{preamble}
+\usepackage{placeins}
+\graphicspath{{figures/en/}}
+
+\newcommand{\N}{\mathcal N}
+\newcommand{\dto}{\xrightarrow{d}}
+\newcommand{\pto}{\xrightarrow{p}}
+
+\title{Which Arm Is Better?\\[0.3em]
+\large Gaussian Bayesian Updating and Thompson Sampling on a Two-Armed Bandit}
+\author{Yevhenii Riabtsev\\
+\small Igor Sikorsky Kyiv Polytechnic Institute, Applied Mathematics}
+\date{\small Based on Problem Set~2 of the Probability Theory course (D.~Tavrov), 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A learner repeatedly chooses one of $K$ options with unknown mean rewards and observes a noisy Gaussian reward.
+With a normal prior on each mean, the posterior after $n$ observations is again normal, with a mean that shrinks the sample average towards the prior and a variance $\sigma^2\tau_0^2/(n\tau_0^2+\sigma^2)$ that decreases with every pull.
+From two independent normal posteriors the probability that one arm beats the other has the closed form $\Phi\bigl((m_2-m_1)/\sqrt{v_1+v_2}\bigr)$, and Thompson sampling chooses each arm with exactly this probability.
+We compare Thompson sampling with greedy and $\varepsilon$-greedy rules through the regret $R(T)=\sum_a\Delta(a)N_a(T)$.
+Over $1000$ simulated runs with gap $0.3$ and horizon $1000$, the mean regret is $94.2$ for greedy, $32.7$ for $\varepsilon$-greedy and $20.2$ for Thompson sampling.
+For two arms with gap $\Delta$ the regret is $\Delta\,N_1(T)$, bounded by $\Delta\le R(T)\le T\Delta$; as a function of $\Delta$ it is not monotone but rises from zero, peaks at a moderate gap and then falls for Thompson sampling, while for $\varepsilon$-greedy it grows linearly because exploration never stops.
+\end{abstract}
+
+\section{Setup}\label{sec:setup}
+
+There are $K$ arms.
+Arm $a$ has an unknown mean reward $\theta_a\in\mathbb R$.
+At round $t=1,2,\dots$ the learner chooses an arm $A_t$ using only the history $H_{t-1}=(A_1,X_1,\dots,A_{t-1},X_{t-1})$ and observes
+\[
+X_t\mid\bigl(A_t=a,\ \theta,\ H_{t-1}\bigr)\sim\N(\theta_a,\sigma^2),\qquad\sigma^2>0\ \text{known}.
+\]
+The learner's uncertainty about the means is described by independent priors
+\[
+\theta_a\sim\N(m_0,\tau_0^2),\qquad a=1,\dots,K,\qquad\tau_0^2>0.
+\]
+Throughout the experiments $m_0=0$ and $\tau_0^2=\sigma^2=1$.
+
+\section{Gaussian conjugate updating}\label{sec:update}
+
+Fix one arm and let $D_n=(x_1,\dots,x_n)$ be the rewards observed from it, with sample mean $\bar x_n$.
+
+\begin{theorem}\label{thm:posterior}
+The posterior of $\theta$ given $D_n$ is normal, $\theta\mid D_n\sim\N(m_n,v_n)$, with
+\[
+m_n=\frac{n\tau_0^2\,\bar x_n+\sigma^2m_0}{n\tau_0^2+\sigma^2},\qquad
+v_n=\frac{\sigma^2\tau_0^2}{n\tau_0^2+\sigma^2}.
+\]
+\end{theorem}
+
+\begin{proof}
+By Bayes' formula for densities, $f_{\theta\mid D_n}(\theta)\propto f_{D_n\mid\theta}(D_n\mid\theta)\,f_\theta(\theta)$, where the normalizing integral does not depend on $\theta$.
+Conditional independence of the rewards gives
+\[
+f_{D_n\mid\theta}\,f_\theta\propto\exp\Bigl(-\frac1{2\sigma^2}\sum_{i=1}^n(x_i-\theta)^2-\frac{(\theta-m_0)^2}{2\tau_0^2}\Bigr).
+\]
+Expanding the squares and dropping terms free of $\theta$, the exponent equals $-\tfrac12(q\theta^2-2c\theta)$ with
+\[
+q=\frac n{\sigma^2}+\frac1{\tau_0^2},\qquad c=\frac{n\bar x_n}{\sigma^2}+\frac{m_0}{\tau_0^2}.
+\]
+Completing the square, $q\theta^2-2c\theta=q(\theta-c/q)^2-c^2/q$, so
+$f_{\theta\mid D_n}(\theta)\propto\exp\bigl(-\tfrac{(\theta-c/q)^2}{2\cdot(1/q)}\bigr)$.
+This is the kernel of $\N(c/q,1/q)$; multiplying numerator and denominator by $\sigma^2\tau_0^2$ gives the stated $m_n=c/q$ and $v_n=1/q$.
+\end{proof}
+
+\paragraph{Interpretation.}
+Writing $w_n=n\tau_0^2/(n\tau_0^2+\sigma^2)\in(0,1)$,
+\[
+m_n=w_n\,\bar x_n+(1-w_n)\,m_0,
+\]
+a weighted average of the data and the prior guess.
+As $n\to\infty$, $w_n\to1$ and $v_n\to0$: the data take over and uncertainty vanishes.
+A vague prior ($\tau_0^2\to\infty$) gives $m_n\to\bar x_n$ and $v_n\to\sigma^2/n$; noisy rewards (large $\sigma^2$) keep the posterior closer to $m_0$ for longer.
+Only the number $n$ and the mean $\bar x_n$ of the data enter.
+
+\begin{proposition}[Sequential update]\label{prop:sequential}
+The posterior after $n+1$ observations can be obtained from the one after $n$ by treating $\N(m_n,v_n)$ as the prior for a single new reward $x_{n+1}$:
+\[
+v_{n+1}=\frac{\sigma^2v_n}{v_n+\sigma^2},\qquad
+m_{n+1}=\frac{v_n\,x_{n+1}+\sigma^2m_n}{v_n+\sigma^2}.
+\]
+In particular $v_{n+1}<v_n$ for every $n$, and $v_n$ does not depend on the observed values.
+\end{proposition}
+
+\begin{proof}
+$f_{\theta\mid D_{n+1}}\propto f(x_{n+1}\mid\theta)\,f(D_n\mid\theta)\,f_\theta\propto f(x_{n+1}\mid\theta)\,f_{\theta\mid D_n}$, which is \cref{thm:posterior} with $n=1$ and prior $\N(m_n,v_n)$.
+Strict decrease: $v_{n+1}=v_n\cdot\sigma^2/(v_n+\sigma^2)$ with the factor in $(0,1)$.
+\end{proof}
+
+With $m_0=0$, $\tau_0^2=\sigma^2=1$ and rewards $(0.4,\ 0.8,\ -0.2)$ the update gives
+\[
+(m_1,v_1)=\bigl(0.2,\tfrac12\bigr),\qquad (m_2,v_2)=\bigl(0.4,\tfrac13\bigr),\qquad (m_3,v_3)=\bigl(0.25,\tfrac14\bigr),
+\]
+the same as the batch formula with $n=3$, $\bar x_3=1/3$.
+In the simulations of \cref{sec:algorithms} the sequential and batch posteriors agree to six decimals for every arm.
+
+\section{From posteriors to decisions}\label{sec:decisions}
+
+Take $K=2$.
+Since the priors are independent and each reward only informs the arm that produced it, the posteriors stay independent:
+$\theta_1\mid H_t\sim\N(m_1,v_1)$ and $\theta_2\mid H_t\sim\N(m_2,v_2)$, where a pull of arm~1 updates $(m_1,v_1)$ by \cref{prop:sequential} and leaves $(m_2,v_2)$ unchanged.
+
+\begin{proposition}\label{prop:prob}
+\[
+\Prob(\theta_2>\theta_1\mid H_t)=\Phi\Bigl(\frac{m_2-m_1}{\sqrt{v_1+v_2}}\Bigr).
+\]
+\end{proposition}
+
+\begin{proof}
+A difference of independent normals is normal: $\theta_2-\theta_1\mid H_t\sim\N(m_2-m_1,\,v_1+v_2)$.
+Then $\Prob(\theta_2-\theta_1>0)=1-\Phi\bigl(-(m_2-m_1)/\sqrt{v_1+v_2}\bigr)=\Phi\bigl((m_2-m_1)/\sqrt{v_1+v_2}\bigr)$.
+\end{proof}
+
+For $(m_1,v_1)=(-0.2,0.2)$ and $(m_2,v_2)=(0.3,0.3)$ this is $\Phi(0.707)\approx0.760$: the learner's degree of belief, given the data so far, that arm~2 is better.
+
+\paragraph{Probability matching.}
+Suppose instead we draw $\tilde\theta_1\sim\N(m_1,v_1)$ and $\tilde\theta_2\sim\N(m_2,v_2)$ independently and choose the arm with the larger draw.
+The difference $\tilde\theta_2-\tilde\theta_1$ has the same law as $\theta_2-\theta_1\mid H_t$, so arm~2 is chosen with probability exactly $\Prob(\theta_2>\theta_1\mid H_t)$.
+This is Thompson sampling: each arm is played with the posterior probability that it is the best one.
+
+\paragraph{Thompson sampling for $K$ arms.}
+\begin{enumerate}
+\item Set $m_{a,0}=m_0$, $v_{a,0}=\tau_0^2$ for all $a$.
+\item For $t=1,\dots,T$: draw $\tilde\theta_{a,t}\sim\N(m_{a,t-1},v_{a,t-1})$ for every $a$; play $A_t=\arg\max_a\tilde\theta_{a,t}$ (smallest index on ties); observe $X_t$; update arm $A_t$ by \cref{prop:sequential} and keep the parameters of all other arms.
+\end{enumerate}
+An arm that has rarely been played keeps a wide posterior, so it still produces large draws from time to time and gets re-examined; an arm that has been played often and looks poor has a narrow posterior below the leader and is almost never chosen.
+
+\section{Three algorithms}\label{sec:algorithms}
+
+All algorithms first play each arm once ($t=1,\dots,K$).
+\begin{itemize}
+\item \textbf{Greedy}: afterwards play the arm with the largest sample mean.
+\item \textbf{$\varepsilon$-greedy} ($\varepsilon=0.1$): with probability $\varepsilon$ play a uniformly random arm, otherwise act greedily.
+\item \textbf{Thompson sampling}: as in \cref{sec:decisions}.
+\end{itemize}
+A sanity run with $\theta=(-0.3,\,0.2,\,0.7)$, $T=100$ and seed $67$ gives arm counts $(1,1,98)$ for greedy, $(5,7,88)$ for $\varepsilon$-greedy and $(3,15,82)$ for Thompson sampling; the final Thompson posteriors coincide with \cref{thm:posterior} applied to each arm's data.
+
+\Cref{fig:arms,fig:post} show one run on $\theta=(0,\,0.3)$ with $T=300$.
+Greedy can lock onto an arm after a single lucky or unlucky first reward; $\varepsilon$-greedy keeps sampling the worse arm at a constant rate; Thompson sampling explores early and then concentrates as the posterior bands separate.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\linewidth]{arms.pdf}
+\caption{Arms chosen in one run, $\theta=(0,0.3)$, $T=300$, seed $67$.}\label{fig:arms}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.8\linewidth]{posterior.pdf}
+\caption{Thompson sampling: posterior means $m_{a,t}$ with bands $m_{a,t}\pm2\sqrt{v_{a,t}}$ (uncertainty about $\theta_a$, not about rewards). Dashed: true means.}\label{fig:post}
+\end{figure}
+
+\FloatBarrier
+\section{Regret}\label{sec:regret}
+
+Let $\theta^\ast=\max_a\theta_a$, $\Delta(a)=\theta^\ast-\theta_a\ge0$ and $N_a(T)=\sum_{t=1}^T\1\{A_t=a\}$.
+The (pseudo-)regret and the realized shortfall are
+\[
+R(T)=T\theta^\ast-\sum_{t=1}^T\theta_{A_t},\qquad D(T)=T\theta^\ast-\sum_{t=1}^TX_t.
+\]
+$R$ is non-decreasing in $T$, since every round adds $\Delta(A_t)\ge0$.
+
+\begin{proposition}\label{prop:regret}
+For fixed $\theta$,
+\[
+R(T)=\sum_{a=1}^K\Delta(a)\,N_a(T),\qquad \E[R(T)]=\sum_{a=1}^K\Delta(a)\,\E[N_a(T)],\qquad \E[D(T)]=\E[R(T)].
+\]
+\end{proposition}
+
+\begin{proof}
+$R(T)=\sum_t\Delta(A_t)=\sum_t\sum_a\Delta(a)\1\{A_t=a\}$; swap the sums.
+The second identity is linearity, the gaps being constants.
+For the third, write $X_t=\theta_{A_t}+\varepsilon_t$; conditionally on the past and on $A_t$ the noise $\varepsilon_t\sim\N(0,\sigma^2)$ has mean zero, so $\E[\theta_{A_t}-X_t]=0$ and $\E[D(T)-R(T)]=\sum_t\E[\theta_{A_t}-X_t]=0$.
+\end{proof}
+
+For $K=2$ with $\theta_1<\theta_2$ this reduces to $R(T)=(\theta_2-\theta_1)\,N_1(T)$: regret is the gap times the number of pulls of the worse arm.
+
+\paragraph{One run is not enough.}
+$R(T)$ is a random variable: whether greedy locks onto the right arm depends on the first few rewards.
+In the single run of \cref{fig:regret1} greedy happens to lock onto the better arm and ends with $R(300)=0.3$, against $4.8$ for $\varepsilon$-greedy and $10.5$ for Thompson sampling, the opposite of the average picture below.
+We therefore average $M$ independent runs, $\bar R_M(t)=\frac1M\sum_{j=1}^MR_j(t)$, which by the law of large numbers converges to $\E[R(t)]$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\linewidth]{regret_single.pdf}
+\caption{Regret of one run, $\theta=(0,0.3)$, $T=300$.}\label{fig:regret1}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Monte Carlo over $M=1000$ runs, $\theta=(0,0.3)$, $T=1000$, seed $2026$.}\label{tab:mc}
+\begin{tabular}{lccc}
+\toprule
+algorithm & $\bar R_M(T)$ & $\bar D_M(T)$ & mean $N_1(T)$ \\
+\midrule
+greedy & $94.21$ & $94.36$ & $314.0$ \\
+$\varepsilon$-greedy & $32.70$ & $33.54$ & $109.0$ \\
+Thompson & $\mathbf{20.15}$ & $20.03$ & $67.2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.62\linewidth]{regret_mean.pdf}
+\caption{Mean regret over $M=1000$ runs, $\theta=(0,0.3)$.}\label{fig:regret}
+\end{figure}
+
+\Cref{tab:mc,fig:regret} agree with \cref{prop:regret}: $\bar R_M\approx\bar D_M$ and $\bar R_M=0.3\cdot\overline{N_1}$.
+Greedy has the largest regret, because in a sizeable fraction of runs an unlucky start makes the worse arm look better and greedy never checks again.
+$\varepsilon$-greedy's mean regret grows almost linearly: it never stops spending $\varepsilon/2$ of its rounds on the worse arm.
+Thompson sampling has the smallest and flattest curve: exploration fades as the posteriors concentrate.
+
+\FloatBarrier
+\section{How regret depends on the gap}\label{sec:gap}
+
+Now let $\theta_1=0$ and $\theta_2=\Delta\ge0$.
+
+\begin{proposition}\label{prop:bounds}
+For $\Delta>0$ every algorithm above satisfies $\Delta\le R(T)\le T\Delta$; for $\Delta=0$, $R(T)=0$.
+\end{proposition}
+
+\begin{proof}
+By \cref{prop:regret}, $R(T)=\Delta\,N_1(T)$.
+Arm~1 is played in the initialization round, so $N_1(T)\ge1$, and trivially $N_1(T)\le T$.
+For $\Delta=0$ both gaps are zero.
+\end{proof}
+
+The two factors in $R(T)=\Delta\,N_1(T)$ pull in opposite directions.
+A small gap makes each mistake cheap but the arms hard to tell apart, so the worse arm is pulled often; a large gap makes mistakes expensive but rare.
+This suggests that $\E[R(T)]$ is not monotone in $\Delta$.
+
+We test this with $19$ gaps from $0$ to $5$, horizons $T\in\{250,1000\}$ and $M=1200$ runs per point (seed $67$).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{sweep_regret.pdf}
+\caption{Mean regret against the gap. Dashed: lower bound $\Delta$ from \cref{prop:bounds}.}\label{fig:sweep}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{sweep_n1.pdf}
+\caption{Mean number of pulls of the worse arm (log scale), $\Delta>0$.}\label{fig:n1}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\caption{Selected points of the sweep, $M=1200$. $\bar N_1$: mean pulls of the worse arm.}\label{tab:sweep}
+\begin{tabular}{rcccccc}
+\toprule
+ & \multicolumn{4}{c}{Thompson} & \multicolumn{2}{c}{$\varepsilon$-greedy} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+$\Delta$ & $\bar R_M(250)$ & $\bar N_1(250)$ & $\bar R_M(1000)$ & $\bar N_1(1000)$ & $\bar R_M(250)$ & $\bar R_M(1000)$ \\
+\midrule
+$0.05$ & $5.32$ & $106.4$ & $18.60$ & $372.0$ & $5.44$ & $19.11$ \\
+$0.1$ & $9.04$ & $90.4$ & $24.98$ & $249.8$ & $9.43$ & $28.39$ \\
+$0.15$ & $11.86$ & $79.0$ & $25.54$ & $170.3$ & $12.09$ & $32.87$ \\
+$0.2$ & $12.47$ & $62.3$ & $24.59$ & $123.0$ & $14.07$ & $31.81$ \\
+$0.3$ & $12.85$ & $42.8$ & $18.90$ & $63.0$ & $15.56$ & $34.12$ \\
+$0.5$ & $11.00$ & $22.0$ & $14.41$ & $28.8$ & $16.00$ & $36.79$ \\
+$1$ & $7.10$ & $7.1$ & $9.17$ & $9.2$ & $17.15$ & $54.88$ \\
+$2$ & $4.30$ & $2.2$ & $5.09$ & $2.5$ & $27.56$ & $101.95$ \\
+$3$ & $3.75$ & $1.2$ & $3.82$ & $1.3$ & $40.83$ & $152.18$ \\
+$5$ & $5.11$ & $1.0$ & $5.13$ & $1.0$ & $66.84$ & $254.29$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Thompson sampling.}
+The hypothesis holds (\cref{fig:sweep,tab:sweep}).
+Regret rises from $0$ at $\Delta=0$, peaks at a moderate gap ($\Delta=0.3$ for $T=250$, $\Delta=0.15$ for $T=1000$, with values $12.85$ and $25.54$), and then falls.
+The shape is explained by \cref{fig:n1}: $N_1(T)$ falls faster than $\Delta$ grows.
+Doubling the gap from $0.05$ to $0.1$ at $T=1000$ only cuts $\bar N_1$ from $372$ to $250$, so regret still rises; past the peak $\bar N_1$ collapses towards its minimum of $1$.
+For very large gaps one pull of each arm already separates them, $N_1(T)\to1$, and the regret approaches the lower bound $\Delta$ of \cref{prop:bounds} from above, which is why the curve turns up again slightly near $\Delta=5$.
+A longer horizon raises the peak and moves it to smaller gaps: with more rounds, even hard-to-distinguish arms are eventually told apart, so the costliest regime shifts to gaps that are harder still.
+
+\paragraph{$\varepsilon$-greedy.}
+For small gaps it behaves like Thompson sampling, but its exploration does not depend on what it has learned.
+Once the greedy step reliably picks arm~2, the worse arm is still chosen in about half of the exploration rounds, so $\E[N_1(T)]\approx1+\tfrac\varepsilon2(T-2)$, that is $13.4$ for $T=250$ and $50.9$ for $T=1000$, exactly the plateaus in \cref{fig:n1}.
+Hence its regret grows linearly in $\Delta$ for large gaps ($254$ at $\Delta=5$, $T=1000$, against $5.1$ for Thompson sampling) and linearly in $T$ for any fixed gap.
+
+\paragraph{Zero gap.}
+At $\Delta=0$ the arms are identical, $R(T)=0$, and both algorithms split the pulls roughly evenly ($\bar N_1\approx T/2$).
+
+\FloatBarrier
+\section{Discussion}\label{sec:discussion}
+
+\begin{itemize}
+\item The normal--normal model turns learning into bookkeeping: two numbers per arm, updated in closed form, with uncertainty that shrinks at rate $1/n$.
+\item Thompson sampling turns the posterior directly into decisions by probability matching; it explores exactly as much as the remaining uncertainty justifies.
+\item Regret is the gap times the number of mistakes. Because the two factors move in opposite directions, the hardest problems are neither the closest nor the most separated arms, but those with a moderate gap.
+\item Greedy is fragile, $\varepsilon$-greedy pays a fixed exploration tax forever, and Thompson sampling has the lowest regret in every configuration we tried.
+\end{itemize}
+
+\noindent\emph{Do not gamble; if you must, at least sample from your posterior.}
+
+\paragraph{Code.}
+Simulations and figures: \url{https://github.com/somniasqrt/prob-theory} (\texttt{task-2/}).
+
+\end{document}
