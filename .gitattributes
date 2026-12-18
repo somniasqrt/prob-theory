@@ -1,0 +1,2 @@
+**/.latexmkrc linguist-detectable=false
+*.npz linguist-generated=true
